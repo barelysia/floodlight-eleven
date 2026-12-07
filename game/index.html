@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floodlight Eleven</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="pitch-canvas" width="1280" height="720"></canvas>
+    <div id="hud-layer">
+      <div id="scoreboard" class="broadcast-bar">
+        <div class="team-badge home">
+          <span class="swatch"></span>
+          <span class="abbr">SUN</span>
+        </div>
+        <div class="score-box">
+          <span id="score-home">0</span>
+          <span class="sep">-</span>
+          <span id="score-away">0</span>
+        </div>
+        <div class="team-badge away">
+          <span class="abbr">HRB</span>
+          <span class="swatch"></span>
+        </div>
+        <div class="clock-box">
+          <span id="match-half">1ST</span>
+          <span id="match-clock">00:00</span>
+        </div>
+      </div>
+
+      <div id="top-actions">
+        <button id="btn-mute" type="button" title="Toggle Audio">SFX ON</button>
+        <button id="btn-restart" type="button" title="Restart Match">RESTART</button>
+      </div>
+
+      <div id="goal-banner" class="hidden">
+        <div class="goal-kicker">GOAL!</div>
+        <div id="goal-scorer" class="goal-scorer">SUNRISE FC #9</div>
+      </div>
+
+      <div id="bottom-hud">
+        <div id="player-card">
+          <div class="player-meta">
+            <span id="active-num">#9</span>
+            <span id="active-name">ROJAS</span>
+            <span id="active-role">FWD</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">STM</span>
+            <div class="bar-track"><div id="stamina-fill" class="bar-fill"></div></div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">PWR</span>
+            <div class="bar-track"><div id="power-fill" class="bar-fill power"></div></div>
+          </div>
+        </div>
+        <div id="controls-bar">
+          <span><b>WASD</b> Move</span>
+          <span><b>Mouse</b> Aim</span>
+          <span><b>LMB / J</b> Pass / Tackle</span>
+          <span><b>RMB / K</b> Through / Slide</span>
+          <span><b>Hold LMB / L</b> Shoot</span>
+          <span><b>Shift</b> Sprint</span>
+          <span><b>Q</b> Switch</span>
+        </div>
+      </div>
+
+      <div id="overlay-screen" class="overlay hidden">
+        <div class="overlay-card">
+          <div id="overlay-tag" class="overlay-tag">FLOODLIGHT ELEVEN</div>
+          <h1 id="overlay-title">NIGHT STADIUM CUP</h1>
+          <div id="overlay-score" class="overlay-score hidden">
+            <span class="home-label">SUNRISE FC</span>
+            <span id="final-score-num" class="final-num">0 - 0</span>
+            <span class="away-label">HARBOR ATHLETIC</span>
+          </div>
+          <p id="overlay-sub" class="overlay-sub">Shape attacks with crisp passes, manage stamina, and strike under the floodlights.</p>
+          <div id="stats-grid" class="stats-grid hidden"></div>
+          <button id="btn-start" type="button" class="primary-btn">KICK OFF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
