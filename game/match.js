@@ -11,6 +11,39 @@ import {
   separatePlayers,
 } from './players.js';
 import { updateAI } from './ai.js';
+import {
+  createTacticsState,
+  setTeamTacticalPlan,
+  cycleHomeTacticalPlan,
+  registerPassInChain,
+  registerTurnoverShift,
+  registerGoalMomentum,
+  updateAdaptiveOpponentTactics,
+} from './tactics.js';
+import {
+  createPitchEffects,
+  triggerPowerShotBurst,
+  triggerTackleSlideSpray,
+  updatePitchEffects,
+} from './setpieces.js';
+import {
+  createCommentaryFeed,
+  announceKickoff,
+  announcePassChain,
+  announceShotAttempt,
+  announceTackleWon,
+  announceTacticalShift,
+  announceGoalScored,
+  announceFullTimeResult,
+  updateCommentaryFeed,
+} from './commentary.js';
+import {
+  createMatchAnalytics,
+  recordAnalyticsPass,
+  recordAnalyticsShot,
+  recordAnalyticsTackle,
+  recordAnalyticsGoal,
+} from './analytics.js';
 
 export const MATCH_DURATION_SEC = 120; // 2 minutes real-time -> 90:00 match clock
 
@@ -34,6 +67,10 @@ export function createMatchState() {
     shakeTimer: 0,
     particles: [],
     stats: createEmptyStats(),
+    tactics: createTacticsState(),
+    effects: createPitchEffects(),
+    commentary: createCommentaryFeed(),
+    analytics: createMatchAnalytics(players),
     frozenShot: false,
   };
   setHalfSides(state.players, 1);
@@ -55,6 +92,10 @@ export function startNewMatch(state, audio) {
   state.score.home = 0;
   state.score.away = 0;
   state.stats = createEmptyStats();
+  state.tactics = createTacticsState();
+  state.effects = createPitchEffects();
+  state.commentary = createCommentaryFeed();
+  state.analytics = createMatchAnalytics(state.players);
   state.particles.length = 0;
   state.shotCharge = 0;
   state.frozenShot = false;
@@ -62,6 +103,7 @@ export function startNewMatch(state, audio) {
   setHalfSides(state.players, 1);
   resetPlayersForKickoff(state.players, 'home');
   state.activePlayer = state.players.find((p) => p.team === 'home' && p.role === 'FWD');
+  announceKickoff(state.commentary, 1);
   if (audio) audio.playWhistle(false);
 }
 
@@ -71,9 +113,41 @@ export function startSecondHalf(state, audio) {
   state.shotCharge = 0;
   resetBall(state.ball);
   setHalfSides(state.players, 2);
+  setTeamTacticalPlan(state.tactics, state.players, 'home', state.tactics.homePlan, 2);
+  setTeamTacticalPlan(state.tactics, state.players, 'away', state.tactics.awayPlan, 2);
   resetPlayersForKickoff(state.players, 'away');
   state.activePlayer = state.players.find((p) => p.team === 'home' && p.role === 'FWD');
+  announceKickoff(state.commentary, 2);
   if (audio) audio.playWhistle(false);
+}
+
+export function toggleHomeMentality(state) {
+  const plan = cycleHomeTacticalPlan(state.tactics, state.players, state.half);
+  if (plan) announceTacticalShift(state.commentary, 'home', plan);
+  return plan;
+}
+
+export function notifyPlayerPass(state, passer, isThrough) {
+  const chain = registerPassInChain(state.tactics, passer.team);
+  recordAnalyticsPass(state.analytics, passer, isThrough);
+  announcePassChain(state.commentary, passer, isThrough, chain);
+}
+
+export function notifyPlayerShot(state, shooter, powerRatio) {
+  const attacksRight = TEAMS[shooter.team].attackDir > 0;
+  const onTarget = attacksRight ? Math.cos(shooter.facing) > 0.35 : Math.cos(shooter.facing) < -0.35;
+  recordAnalyticsShot(state.analytics, shooter, powerRatio, onTarget);
+  triggerPowerShotBurst(state.effects, shooter);
+  announceShotAttempt(state.commentary, shooter, powerRatio);
+}
+
+export function notifyPlayerTackle(state, defender, wonBall) {
+  triggerTackleSlideSpray(state.effects, defender);
+  if (wonBall) {
+    registerTurnoverShift(state.tactics, defender.team);
+    recordAnalyticsTackle(state.analytics, defender);
+    announceTackleWon(state.commentary, defender);
+  }
 }
 
 export function switchActivePlayer(state) {
@@ -114,6 +188,8 @@ export function spawnGoalCelebration(state, side) {
 export function updateMatch(state, dt, audio) {
   state.time += dt;
   if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  updatePitchEffects(state.effects, dt);
+  updateCommentaryFeed(state.commentary, dt);
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const pt = state.particles[i];
@@ -152,6 +228,8 @@ export function updateMatch(state, dt, audio) {
     state.activePlayer = state.ball.owner;
   }
 
+  const adapted = updateAdaptiveOpponentTactics(state.tactics, state, dt);
+  if (adapted) announceTacticalShift(state.commentary, 'away', adapted);
   updateAI(state.players, state.ball, state.activePlayer, dt, state.stats, audio);
   separatePlayers(state.players);
   resolveBallPossession(state.players, state.ball, audio);
@@ -169,6 +247,10 @@ export function updateMatch(state, dt, audio) {
     state.lastScorerTeam = goalEvent.scoredBy;
     const scorer = state.ball.lastTouchPlayer;
     const teamName = TEAMS[goalEvent.scoredBy].name;
+    const minuteMark = Math.min(90, Math.max(1, Math.round((state.matchElapsed / state.matchDuration) * 90)));
+    registerGoalMomentum(state.tactics, goalEvent.scoredBy);
+    recordAnalyticsGoal(state.analytics, goalEvent.scoredBy, scorer);
+    announceGoalScored(state.commentary, goalEvent.scoredBy, scorer, minuteMark);
     state.lastGoalText = scorer
       ? `${teamName}  #${scorer.num} ${scorer.name}`
       : `${teamName} SCORES!`;
@@ -188,6 +270,7 @@ export function updateMatch(state, dt, audio) {
   } else if (state.matchElapsed >= state.matchDuration) {
     state.matchElapsed = state.matchDuration;
     state.phase = 'fulltime';
+    announceFullTimeResult(state.commentary, state.score);
     if (audio) audio.playWhistle(true);
   }
 }

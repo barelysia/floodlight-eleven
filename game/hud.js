@@ -1,6 +1,7 @@
 // Broadcast HUD controller: scoreboard, match clock, stamina/power bars, goal banner, and overlays.
 
 import { TEAMS } from './players.js';
+import { pickManOfTheMatch } from './analytics.js';
 
 export function createHud() {
   const els = {
@@ -112,13 +113,16 @@ export function createHud() {
       [state.stats.home.tackles, String(state.stats.home.tackles), 'Tackles', String(state.stats.away.tackles), state.stats.away.tackles],
     ];
 
+    const motm =
+      state.phase === 'fulltime' && state.analytics
+        ? pickManOfTheMatch(state.analytics, state.players, state.score).label
+        : state.score.away > state.score.home
+          ? '#11 MENSAH (HARBOR ATHLETIC)'
+          : '#9 ROJAS (SUNRISE FC)';
+
     const motmHtml =
       state.phase === 'fulltime'
-        ? `<div class="motm-pill">★ MAN OF THE MATCH: ${
-            state.score.away > state.score.home
-              ? '#11 MENSAH (HARBOR ATHLETIC)'
-              : '#9 ROJAS (SUNRISE FC)'
-          }</div>`
+        ? `<div class="motm-pill">★ MAN OF THE MATCH: ${motm}</div>`
         : '';
 
     container.innerHTML =

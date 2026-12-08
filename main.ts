@@ -1,4 +1,7 @@
-// Floodlight Eleven — Original 5v5 broadcast-style soccer game entry for make.fun.
+// Floodlight Eleven — 2.5D Broadcast Night-Stadium Soccer Game for make.fun.
+// Built as static ES modules under game/ with zero external dependencies and zero network calls.
+// Core modules: pitch, camera, stamina, ball, players, ai, tactics, setpieces, commentary, audio, render, hud, match, main.
+// Hand-in entrypoint: copies game/ and screenshots/ into the grader output directory and builds dossier.json.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and

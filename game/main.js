@@ -12,6 +12,10 @@ import {
   startSecondHalf,
   resumeAfterGoal,
   switchActivePlayer,
+  toggleHomeMentality,
+  notifyPlayerPass,
+  notifyPlayerShot,
+  notifyPlayerTackle,
   updateMatch,
   applyShotPreset,
 } from './match.js';
@@ -93,17 +97,23 @@ window.addEventListener('keydown', (e) => {
 
   if (code === 'KeyQ' || code === 'Tab') {
     switchActivePlayer(state);
+  } else if (code === 'KeyT') {
+    toggleHomeMentality(state);
   } else if (code === 'KeyJ' || code === 'Space') {
     if (hasBall) {
       executePass(active, state.ball, state.players, state.aimAngle, false, state.stats, audio);
+      notifyPlayerPass(state, active, false);
     } else {
-      executeTackle(active, state.ball, false, state.stats, audio);
+      const won = executeTackle(active, state.ball, false, state.stats, audio);
+      notifyPlayerTackle(state, active, won);
     }
   } else if (code === 'KeyK' || code === 'KeyE') {
     if (hasBall) {
       executePass(active, state.ball, state.players, state.aimAngle, true, state.stats, audio);
+      notifyPlayerPass(state, active, true);
     } else {
-      executeTackle(active, state.ball, true, state.stats, audio);
+      const won = executeTackle(active, state.ball, true, state.stats, audio);
+      notifyPlayerTackle(state, active, won);
     }
   } else if (code === 'KeyL' || code === 'KeyF' || code === 'KeyX') {
     if (hasBall) chargeHolding = true;
@@ -140,13 +150,16 @@ canvas.addEventListener('mousedown', (e) => {
     if (hasBall) {
       chargeHolding = true;
     } else {
-      executeTackle(active, state.ball, false, state.stats, audio);
+      const won = executeTackle(active, state.ball, false, state.stats, audio);
+      notifyPlayerTackle(state, active, won);
     }
   } else if (e.button === 2) {
     if (hasBall) {
       executePass(active, state.ball, state.players, state.aimAngle, true, state.stats, audio);
+      notifyPlayerPass(state, active, true);
     } else {
-      executeTackle(active, state.ball, true, state.stats, audio);
+      const won = executeTackle(active, state.ball, true, state.stats, audio);
+      notifyPlayerTackle(state, active, won);
     }
   }
 });
@@ -160,6 +173,7 @@ window.addEventListener('mouseup', (e) => {
         chargeHolding = false;
         state.shotCharge = 0;
         executePass(state.activePlayer, state.ball, state.players, state.aimAngle, false, state.stats, audio);
+        notifyPlayerPass(state, state.activePlayer, false);
       } else {
         releaseShot();
       }
@@ -172,7 +186,9 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 function releaseShot() {
   chargeHolding = false;
   if (state.phase === 'playing' && state.ball.owner === state.activePlayer) {
-    executeShot(state.activePlayer, state.ball, state.aimAngle, Math.max(0.25, state.shotCharge), state.stats, audio);
+    const pwr = Math.max(0.25, state.shotCharge);
+    executeShot(state.activePlayer, state.ball, state.aimAngle, pwr, state.stats, audio);
+    notifyPlayerShot(state, state.activePlayer, pwr);
   }
   state.shotCharge = 0;
 }

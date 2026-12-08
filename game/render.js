@@ -3,6 +3,7 @@
 import { CANVAS_W, CANVAS_H, PITCH, GOALS } from './pitch.js';
 import { TEAMS, findPassTarget } from './players.js';
 import { projectPoint } from './camera.js';
+import { drawPitchEffects } from './setpieces.js';
 
 export function renderMatch(ctx, state) {
   ctx.save();
@@ -15,6 +16,7 @@ export function renderMatch(ctx, state) {
     drawSkyAndStadiumStructure(ctx, state);
     drawPerspectivePitch(ctx, state.time);
     drawPassAndAimGuides(ctx, state);
+    if (state.effects) drawPitchEffects(ctx, state.effects, projectPoint);
     draw3DGoal(ctx, 'left', state.ball, 'back');
     draw3DGoal(ctx, 'right', state.ball, 'back');
     drawDepthSortedActors(ctx, state);
